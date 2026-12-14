@@ -3,201 +3,338 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#07111f">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b18">
 <title>JARVIS AI</title>
+
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#06101d;color:#eaf6ff;font-family:Arial,sans-serif}
-.app{max-width:720px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:18px}
-header{text-align:center;padding:24px 0}
-.orb{width:100px;height:100px;border:2px solid #26caff;border-radius:50%;display:grid;place-items:center;margin:auto;color:#55ddff;font-size:42px;box-shadow:0 0 30px #008cff, inset 0 0 25px #008cff}
-h1{letter-spacing:8px;color:#55ddff;margin:18px 0 7px}
-.status{font-size:12px;color:#8bbbd4}
-#chat{flex:1;overflow-y:auto;padding:10px 0}
-.msg{padding:14px;margin:12px 0;border-radius:14px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
-.bot{background:#10263a;border:1px solid #1c4965;margin-right:18px}
-.user{background:#104366;margin-left:35px}
-.controls{display:flex;gap:8px;padding:12px 0}
-input{flex:1;min-width:0;background:#10263a;border:1px solid #236080;color:white;border-radius:12px;padding:15px;font-size:16px}
-button{background:#087db5;color:white;border:0;border-radius:12px;padding:12px;font-size:16px}
-button:disabled{opacity:.5}
-.tools{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.tools button{background:#12344d}
-.note{text-align:center;color:#7896ad;font-size:11px;padding:12px}
+body{
+ margin:0;background:#050b18;color:#eaf6ff;
+ font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+ min-height:100vh;
+}
+header{
+ text-align:center;padding:22px 12px 15px;
+ border-bottom:1px solid #12365a;
+}
+.logo{
+ font-size:34px;font-weight:800;letter-spacing:5px;
+ color:#40cfff;text-shadow:0 0 18px #168cff;
+}
+.status{font-size:12px;color:#63d7ff;margin-top:7px}
+main{max-width:760px;margin:auto;padding:14px}
+#chat{
+ height:58vh;min-height:300px;overflow-y:auto;
+ border:1px solid #17436a;border-radius:16px;
+ padding:14px;background:#081426;
+}
+.msg{
+ padding:12px 14px;margin:10px 0;
+ border-radius:13px;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.user{background:#12395c;margin-left:12%;text-align:right}
+.bot{background:#102338;margin-right:8%;border:1px solid #174b70}
+.name{font-size:11px;color:#5bd6ff;margin-bottom:5px}
+.controls{display:flex;gap:8px;margin-top:12px}
+input{
+ flex:1;min-width:0;background:#0c1d32;color:white;
+ border:1px solid #28618a;border-radius:12px;
+ padding:14px;font-size:16px;outline:none;
+}
+button{
+ border:0;border-radius:12px;padding:12px 15px;
+ background:#087fbd;color:white;font-size:15px;
+ font-weight:600;cursor:pointer;
+}
+button:active{opacity:.7}
+.mic{background:#075b82}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tools button{background:#142d46;font-size:13px}
+.note{font-size:12px;color:#91a9bd;text-align:center;margin:15px 5px}
 </style>
 </head>
+
 <body>
-<div class="app">
 <header>
-<div class="orb">✦</div>
-<h1>J.A.R.V.I.S</h1>
-<div class="status" id="status">GEMINI AI • BAĞLANTI HAZIR</div>
+ <div class="logo">J.A.R.V.I.S</div>
+ <div class="status" id="status">SİSTEM HAZIR • TÜRKÇE SES AKTİF</div>
 </header>
 
-<div id="chat"></div>
+<main>
+ <div id="chat"></div>
 
-<div class="controls">
-<input id="message" placeholder="JARVIS'e bir şey sor..." autocomplete="off">
-<button id="send">Gönder</button>
-</div>
+ <div class="controls">
+  <input id="message" placeholder="JARVIS'e bir şey söyle..." autocomplete="off">
+  <button onclick="sendMessage()">Gönder</button>
+  <button class="mic" onclick="startListening()">🎙️</button>
+ </div>
 
-<div class="tools">
-<button id="mic">🎙️ Konuş</button>
-<button id="stop">🔇 Sesi durdur</button>
-<button id="clear">🗑️ Sohbeti temizle</button>
-</div>
-<div class="note">JARVIS AI • Kişisel asistanın</div>
-</div>
+ <div class="tools">
+  <button onclick="startListening()">🎤 Sesli komut</button>
+  <button onclick="stopSpeaking()">🔇 Sesi durdur</button>
+  <button onclick="openGoogle()">🌐 İnternet</button>
+  <button onclick="clearChat()">🗑️ Sohbeti temizle</button>
+ </div>
+
+ <div class="note">
+  JARVIS çevrimiçi. Telefon işlemleri iPhone izinleri ve kullanıcı onayıyla gerçekleştirilir.
+ </div>
+</main>
 
 <script>
 const API_URL = "https://jarvis-api.serhatkodas650.workers.dev/";
+
 const chat = document.getElementById("chat");
 const input = document.getElementById("message");
-const send = document.getElementById("send");
 const statusText = document.getElementById("status");
 
-let history = [];
-try {
-  history = JSON.parse(localStorage.getItem("jarvis_history") || "[]");
-} catch {
-  history = [];
+let busy = false;
+
+function setStatus(text){
+ statusText.textContent = text;
 }
 
-function addMessage(text, type, save = true) {
-  const div = document.createElement("div");
-  div.className = "msg " + type;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
+function addMessage(text,who){
+ const box=document.createElement("div");
+ box.className="msg "+who;
 
-  if (save) {
-    history.push({text, type});
-    history = history.slice(-60);
-    localStorage.setItem("jarvis_history", JSON.stringify(history));
+ const name=document.createElement("div");
+ name.className="name";
+ name.textContent=who==="user"?"SEN":"JARVIS";
+
+ const content=document.createElement("div");
+ content.textContent=text;
+
+ box.appendChild(name);
+ box.appendChild(content);
+ chat.appendChild(box);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function saveHistory(){
+ try{
+  localStorage.setItem("jarvis_history",chat.innerHTML);
+ }catch(e){}
+}
+
+function loadHistory(){
+ try{
+  const old=localStorage.getItem("jarvis_history");
+  if(old) chat.innerHTML=old;
+ }catch(e){}
+}
+
+function speak(text){
+ if(!("speechSynthesis" in window)) return;
+
+ speechSynthesis.cancel();
+
+ const utterance=new SpeechSynthesisUtterance(text);
+ utterance.lang="tr-TR";
+ utterance.rate=0.95;
+ utterance.pitch=0.95;
+ utterance.volume=1;
+
+ function chooseVoice(){
+  const voices=speechSynthesis.getVoices();
+  const turkish=voices.find(v=>v.lang.toLowerCase().startsWith("tr"));
+  if(turkish) utterance.voice=turkish;
+ }
+
+ chooseVoice();
+ speechSynthesis.onvoiceschanged=chooseVoice;
+ speechSynthesis.speak(utterance);
+}
+
+function stopSpeaking(){
+ if("speechSynthesis" in window) speechSynthesis.cancel();
+}
+
+function clearChat(){
+ if(!confirm("Sohbet geçmişi silinsin mi?")) return;
+ chat.innerHTML="";
+ localStorage.removeItem("jarvis_history");
+ addMessage("Sohbet geçmişi temizlendi. Yeni görevinizi bekliyorum.","bot");
+ saveHistory();
+}
+
+function openGoogle(){
+ window.open("https://www.google.com","_blank");
+}
+
+function localCommand(message){
+ const m=message.toLocaleLowerCase("tr-TR").trim();
+
+ if(m.includes("saat kaç") || m.includes("şu an saat")){
+  return "Şu an saat "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+".";
+ }
+
+ if(m.includes("bugün günlerden ne") || m.includes("bugünün tarihi")){
+  return "Bugünün tarihi "+new Date().toLocaleDateString("tr-TR",{weekday:"long",year:"numeric",month:"long",day:"numeric"})+".";
+ }
+
+ if(m==="youtube aç" || m==="youtube'u aç" || m==="youtube aç jarvis"){
+  if(confirm("YouTube açılsın mı?")){
+   window.open("https://www.youtube.com","_blank");
+   return "YouTube açılıyor.";
   }
-  return div;
-}
+  return "İşlem iptal edildi.";
+ }
 
-history.forEach(item => addMessage(item.text, item.type, false));
-
-if (!history.length) {
-  addMessage("Merhaba! Ben JARVIS. Seni dinlemeye ve yardımcı olmaya hazırım. Benimle Türkçe konuşabilirsin.", "bot");
-}
-
-function speak(text) {
-  if (!("speechSynthesis" in window)) {
-    statusText.textContent = "Bu tarayıcı sesli okumayı desteklemiyor.";
-    return;
+ if(m.startsWith("google'da ara ") || m.startsWith("internette ara ")){
+  const q=message.replace(/^(google'da ara|internette ara)\s*/i,"");
+  if(!q.trim()) return "Ne aramamı istediğinizi belirtin.";
+  if(confirm('"'+q+'" için Google araması yapılsın mı?')){
+   window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank");
+   return "Arama sayfası açılıyor.";
   }
+  return "Arama iptal edildi.";
+ }
 
-  speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "tr-TR";
-  utterance.rate = 1;
-  utterance.pitch = 1;
-
-  const voices = speechSynthesis.getVoices();
-  const turkishVoice = voices.find(v => v.lang.toLowerCase().startsWith("tr"));
-  if (turkishVoice) utterance.voice = turkishVoice;
-
-  utterance.onstart = () => statusText.textContent = "JARVIS KONUŞUYOR";
-  utterance.onend = () => statusText.textContent = "GEMINI AI • ÇEVRİM İÇİ";
-  utterance.onerror = () => statusText.textContent = "Ses oynatılamadı.";
-
-  speechSynthesis.speak(utterance);
-}
-
-async function askJarvis() {
-  const message = input.value.trim();
-  if (!message || send.disabled) return;
-
-  addMessage(message, "user");
-  input.value = "";
-  send.disabled = true;
-  statusText.textContent = "JARVIS DÜŞÜNÜYOR...";
-  const waiting = addMessage("Bir saniye, düşünüyorum...", "bot");
-
-  try {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({
-        message:
-          "Sen JARVIS adında Türkçe konuşan, nazik, zeki ve yardımcı bir kişisel yapay zekâ asistanısın. Kullanıcıya Türkçe cevap ver. Kendini Google modeli olarak tanıtma. Kullanıcıya JARVIS olarak hitap et.\n\nKullanıcının mesajı: " + message
-      })
-    });
-
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Sunucu hatası");
-
-    const answer = data.answer || "Yanıt alınamadı.";
-    waiting.textContent = answer;
-    history.push({text: answer, type: "bot"});
-    history = history.slice(-60);
-    localStorage.setItem("jarvis_history", JSON.stringify(history));
-    speak(answer);
-
-  } catch (error) {
-    waiting.textContent = "Bağlantı sorunu: " + error.message;
-    history.push({text: waiting.textContent, type: "bot"});
-    localStorage.setItem("jarvis_history", JSON.stringify(history));
-    statusText.textContent = "BAĞLANTI HATASI";
-  } finally {
-    send.disabled = false;
-    input.focus();
+ if(m.startsWith("haritayı aç") || m.startsWith("google haritalar aç")){
+  if(confirm("Google Haritalar açılsın mı?")){
+   window.open("https://maps.google.com","_blank");
+   return "Haritalar açılıyor.";
   }
+  return "İşlem iptal edildi.";
+ }
+
+ if(m.startsWith("telefon et ") || m.startsWith("ara ")){
+  const number=message.replace(/^(telefon et|ara)\s*/i,"").trim();
+  if(!number) return "Aranacak numarayı yazmalısınız.";
+  if(confirm(number+" numarası arama ekranında açılsın mı?")){
+   window.location.href="tel:"+number.replace(/[^\d+]/g,"");
+   return "Arama ekranı açılıyor. Aramayı iPhone üzerinden başlatabilirsiniz.";
+  }
+  return "Arama iptal edildi.";
+ }
+
+ if(m.startsWith("mesaj yaz ")){
+  const number=message.replace(/^mesaj yaz\s*/i,"").trim();
+  if(!number) return "Mesaj yazılacak numarayı belirtin.";
+  if(confirm(number+" için SMS ekranı açılsın mı?")){
+   window.location.href="sms:"+number.replace(/[^\d+]/g,"");
+   return "Mesaj ekranı açılıyor. Mesajı kontrol edip kendiniz gönderebilirsiniz.";
+  }
+  return "İşlem iptal edildi.";
+ }
+
+ return null;
 }
 
-send.addEventListener("click", askJarvis);
-input.addEventListener("keydown", e => {
-  if (e.key === "Enter") askJarvis();
+async function askAI(message){
+ const response=await fetch(API_URL,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({message:message})
+ });
+
+ if(!response.ok){
+  throw new Error("Sunucu yanıt vermedi. HTTP "+response.status);
+ }
+
+ const data=await response.json();
+
+ if(typeof data==="string") return data;
+
+ if(data.reply) return data.reply;
+ if(data.text) return data.text;
+ if(data.response) return data.response;
+
+ if(data.candidates &&
+    data.candidates[0] &&
+    data.candidates[0].content){
+  return data.candidates[0].content.parts
+   .map(part=>part.text||"").join("\n");
+ }
+
+ throw new Error(data.error||"JARVIS yanıtı okunamadı.");
+}
+
+async function sendMessage(){
+ const message=input.value.trim();
+ if(!message || busy) return;
+
+ input.value="";
+ addMessage(message,"user");
+ saveHistory();
+
+ const command=localCommand(message);
+
+ if(command!==null){
+  addMessage(command,"bot");
+  saveHistory();
+  speak(command);
+  return;
+ }
+
+ busy=true;
+ setStatus("JARVIS DÜŞÜNÜYOR...");
+
+ try{
+  const answer=await askAI(message);
+  addMessage(answer,"bot");
+  saveHistory();
+  speak(answer);
+  setStatus("SİSTEM HAZIR • TÜRKÇE SES AKTİF");
+ }catch(error){
+  const errorText="Bağlantı hatası: "+error.message;
+  addMessage(errorText,"bot");
+  speak("Bağlantıda bir sorun oluştu.");
+  setStatus("BAĞLANTI KONTROL EDİLMELİ");
+ }finally{
+  busy=false;
+ }
+}
+
+input.addEventListener("keydown",function(e){
+ if(e.key==="Enter") sendMessage();
 });
 
-document.getElementById("stop").addEventListener("click", () => {
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
-  statusText.textContent = "SES DURDURULDU";
-});
+function startListening(){
+ const SpeechRecognition=
+  window.SpeechRecognition||window.webkitSpeechRecognition;
 
-document.getElementById("clear").addEventListener("click", () => {
-  if (!confirm("Tüm sohbet geçmişi silinsin mi?")) return;
-  history = [];
-  localStorage.removeItem("jarvis_history");
-  chat.innerHTML = "";
-  addMessage("Merhaba! Ben JARVIS. Sana nasıl yardımcı olabilirim?", "bot");
-});
+ if(!SpeechRecognition){
+  alert("Bu tarayıcı ses tanımayı desteklemiyor. iPhone'da Safari ile deneyin.");
+  return;
+ }
 
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+ const recognition=new SpeechRecognition();
+ recognition.lang="tr-TR";
+ recognition.continuous=false;
+ recognition.interimResults=false;
 
-const mic = document.getElementById("mic");
+ setStatus("SİZİ DİNLİYORUM...");
 
-if (SpeechRecognition) {
-  const recognition = new SpeechRecognition();
-  recognition.lang = "tr-TR";
-  recognition.continuous = false;
-  recognition.interimResults = false;
+ recognition.onresult=function(event){
+  const result=event.results[0][0].transcript;
+  input.value=result;
+  sendMessage();
+ };
 
-  recognition.onstart = () => statusText.textContent = "SENİ DİNLİYORUM...";
-  recognition.onresult = event => {
-    input.value = event.results[0][0].transcript;
-    askJarvis();
-  };
-  recognition.onerror = () => statusText.textContent = "Mikrofon hatası veya izin sorunu.";
-  recognition.onend = () => {
-    if (statusText.textContent === "SENİ DİNLİYORUM...") {
-      statusText.textContent = "GEMINI AI • ÇEVRİM İÇİ";
-    }
-  };
+ recognition.onerror=function(){
+  setStatus("MİKROFON HATASI");
+ };
 
-  mic.addEventListener("click", () => {
-    try { recognition.start(); }
-    catch { statusText.textContent = "Mikrofon zaten açık."; }
-  });
-} else {
-  mic.disabled = true;
-  mic.textContent = "Mikrofon desteklenmiyor";
+ recognition.onend=function(){
+  if(!busy) setStatus("SİSTEM HAZIR • TÜRKÇE SES AKTİF");
+ };
+
+ try{
+  recognition.start();
+ }catch(e){
+  setStatus("MİKROFON ZATEN AKTİF");
+ }
+}
+
+loadHistory();
+
+if(!chat.children.length){
+ addMessage("Merhaba. Ben JARVIS. Sistemlerim hazır. Size nasıl yardımcı olabilirim?","bot");
+ saveHistory();
 }
 </script>
 </body>

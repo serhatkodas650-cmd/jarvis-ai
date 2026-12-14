@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#050b18">
+<title>JARVIS AI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050b18;color:#eaf6ff;font-family:Arial,sans-serif;min-height:100vh}
+header{padding:22px;text-align:center;border-bottom:1px solid #173b58}
+h1{letter-spacing:7px;color:#55caff;margin:5px}
+.status{font-size:12px;color:#65e6b2}
+main{max-width:650px;margin:auto;padding:20px}
+.orb{width:155px;height:155px;margin:28px auto;border-radius:50%;border:2px solid #42caff;box-shadow:0 0 25px #087cbd,inset 0 0 25px #087cbd;display:grid;place-items:center;animation:pulse 3s infinite}
+.orb span{font-size:45px;color:#70dcff}
+@keyframes pulse{50%{box-shadow:0 0 45px #087cbd,inset 0 0 35px #087cbd}}
+#messages{height:36vh;min-height:220px;overflow:auto;border:1px solid #173b58;border-radius:14px;padding:14px;background:#081426}
+.msg{padding:11px 13px;margin:9px 0;border-radius:12px;line-height:1.4;overflow-wrap:anywhere}
+.bot{background:#102d43;border-left:3px solid #40caff}
+.user{background:#173b32;border-left:3px solid #5ce6a7}
+.controls{display:flex;gap:9px;margin-top:14px}
+input{min-width:0;flex:1;background:#0b1a2c;border:1px solid #28516d;border-radius:12px;padding:14px;color:white;font-size:16px}
+button{border:0;border-radius:12px;padding:13px 16px;background:#087eb4;color:white;font-size:15px}
+button:active{opacity:.7}
+.actions{display:flex;gap:10px;margin-top:12px}
+.actions button{flex:1;background:#102d43;border:1px solid #28516d}
+.note{font-size:12px;color:#8199ad;text-align:center;margin-top:22px}
+</style>
+</head>
+<body>
+<header>
+<h1>J.A.R.V.I.S</h1>
+<div class="status">● SİSTEM ÇEVRİM İÇİ</div>
+</header>
+<main>
+<div class="orb"><span>AI</span></div>
+<div id="messages">
+<div class="msg bot">Merhaba. Ben JARVIS. Sistem hazır. Size nasıl yardımcı olabilirim?</div>
+</div>
+<div class="controls">
+<input id="prompt" placeholder="Bir komut yaz..." autocomplete="off">
+<button onclick="send()">Gönder</button>
+</div>
+<div class="actions">
+<button onclick="listen()">🎙️ Konuş</button>
+<button onclick="speakToggle()" id="voiceBtn">🔊 Ses açık</button>
+<button onclick="clearChat()">Temizle</button>
+</div>
+<div class="note">JARVIS AI • Kişisel asistan arayüzü • İlk sürüm</div>
+</main>
+<script>
+const messages=document.getElementById("messages");
+const input=document.getElementById("prompt");
+let voiceOn=true;
+function add(text,who){
+ const div=document.createElement("div");
+ div.className="msg "+who;
+ div.textContent=text;
+ messages.appendChild(div);
+ messages.scrollTop=messages.scrollHeight;
+ save();
+}
+function save(){
+ localStorage.setItem("jarvis_history",messages.innerHTML);
+}
+function reply(text){
+ add(text,"bot");
+ if(voiceOn && "speechSynthesis" in window){
+  speechSynthesis.cancel();
+  const utter=new SpeechSynthesisUtterance(text);
+  utter.lang="tr-TR";
+  utter.rate=1;
+  speechSynthesis.speak(utter);
+ }
+}
+function send(){
+ const text=input.value.trim();
+ if(!text)return;
+ add(text,"user");
+ input.value="";
+ const t=text.toLocaleLowerCase("tr-TR");
+ let answer="Bu komutu aldım. Şimdilik temel sürümdeyim; gerçek yapay zekâ bağlantısını sonraki aşamada ekleyeceğiz.";
+ if(t.includes("merhaba")||t.includes("selam")) answer="Merhaba. Sizi dinliyorum.";
+ else if(t.includes("adın")) answer="Ben JARVIS, kişisel yapay zekâ asistanınız.";
+ else if(t.includes("saat")) answer="Telefonunuzdaki saat: "+new Date().toLocaleTimeString("tr-TR");
+ else if(t.includes("tarih")) answer="Bugünün tarihi: "+new Date().toLocaleDateString("tr-TR");
+ else if(t.includes("nasılsın")) answer="Teşekkür ederim. Sistemlerim çalışmaya hazır.";
+ else if(t.includes("yardım")) answer="Size sohbet, sesli komut ve temel bilgi işlemlerinde yardımcı olabilirim. Yeni özellikler ekleyeceğiz.";
+ setTimeout(()=>reply(answer),350);
+}
+input.addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+function listen(){
+ const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Speech){reply("Bu tarayıcı ses tanımayı desteklemiyor. Safari yerine desteklenen bir tarayıcı deneyebilirsiniz.");return}
+ const rec=new Speech();
+ rec.lang="tr-TR";
+ rec.onresult=e=>{input.value=e.results[0][0].transcript;send()};
+ rec.onerror=()=>reply("Ses algılanamadı. Mikrofon iznini kontrol edin.");
+ rec.start();
+}
+function speakToggle(){
+ voiceOn=!voiceOn;
+ document.getElementById("voiceBtn").textContent=voiceOn?"🔊 Ses açık":"🔇 Ses kapalı";
+ if(!voiceOn && "speechSynthesis" in window)speechSynthesis.cancel();
+}
+function clearChat(){
+ messages.innerHTML="";
+ localStorage.removeItem("jarvis_history");
+ reply("Konuşma geçmişi temizlendi.");
+}
+const old=localStorage.getItem("jarvis_history");
+if(old)messages.innerHTML=old;
+</script>
+</body>
+</html>
